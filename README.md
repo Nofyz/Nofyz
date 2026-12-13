@@ -5,7 +5,7 @@
 -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/terminal-dark.svg">
-  <img src="assets/terminal-light.svg" width="860" alt="Animated terminal. neofetch draws a red torii gate next to: Gabriel (nofyz), front-end developer, web and motion designer, 1st place at Interfatecs, stack react, typescript, next.js, three.js, status daisuki nihon. Then npm run build lists the projects nofyz.dev, copythief, agent-village, fatonalata and interfatecs, and echoes the motto: front-end with presence, digital products with clarity.">
+  <img src="assets/terminal-light.svg" width="860" alt="Animated terminal. neofetch draws a red torii gate next to: Gabriel (nofyz), full-stack developer building saas, dashboards, desktop apps and extensions, 1st place at Interfatecs, stack react, typescript, next.js, three.js, status daisuki nihon. Then npm run build lists the projects nofyz.dev, copythief, agent-village, fatonalata and interfatecs, and echoes the motto: front-end with presence, digital products with clarity.">
 </picture>
 
 **Projects:** [nofyz.dev](https://nofyz.dev) · [agent-village](https://github.com/Nofyz/agent-village-releases) · [fatonalata](https://github.com/Nofyz/fatonalata)
