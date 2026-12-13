@@ -1,68 +1,28 @@
-<h1 align="left">Olá! 👋 Seja Bem Vindo</h1>
-
-###
-
-<p align="left">🖥️ Web Designer / Front-end Developer<br>🖌️ Motion Designer e Designer Digital nas horas vagas<br>🎓 Graduando em Analise e Desenvolvimento de Sistemas<br>🏆 1º Lugar na Competição de Programação Interfatecs</p>
-
-###
-
-<h2 align="`left">Sobre mim</h2>
-
-###
-
-<p align="left">Olá! Sou Gabriel Custódio, um apaixonado Web Designer e Front-end Developer com uma sólida formação técnica em criação de experiências digitais únicas! Com dois cursos técnicos em Análise e Desenvolvimento de Sistemas e Informática para Internet, além de estar atualmente cursando Ciências da Computação, estou constantemente aprimorando minhas habilidades para oferecer soluções de alta qualidade.</p>
-
-###
-
-<hr></hr>
-
+<!--
+  Terminal animado: assets/terminal-dark.svg / assets/terminal-light.svg
+  Gerado por tools/gen_terminal.py (SVG + SMIL puro, sem GIF, sem JS).
+  Pra mudar textos: edite a seção CONTENT do script e rode `python3 tools/gen_terminal.py assets`.
+-->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://profile-readme-generator.com/assets/snake.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://profile-readme-generator.com/assets/snake.svg">
-  <img alt="pacman contribution graph" src="https://profile-readme-generator.com/assets/snake.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/terminal-dark.svg">
+  <img src="assets/terminal-light.svg" width="860" alt="Animated terminal. neofetch draws a red torii gate next to: Gabriel (nofyz), front-end developer, web and motion designer, 1st place at Interfatecs, stack react, typescript, next.js, three.js, status daisuki nihon. Then npm run build lists the projects nofyz.dev, copythief, agent-village, fatonalata and interfatecs, and echoes the motto: front-end with presence, digital products with clarity.">
 </picture>
 
-<h2 align="`left">💻 Linguagens de Programação</h2>
+**Projects:** [nofyz.dev](https://nofyz.dev) · [agent-village](https://github.com/Nofyz/agent-village-releases) · [fatonalata](https://github.com/Nofyz/fatonalata)
 
-###
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=html,css,js,ts,react,nextjs,nodejs,threejs,supabase,postgres,cloudflare,git,figma,ae,ps,blender&theme=dark&perline=16">
+  <img src="https://skillicons.dev/icons?i=html,css,js,ts,react,nextjs,nodejs,threejs,supabase,postgres,cloudflare,git,figma,ae,ps,blender&theme=light&perline=16" width="860" alt="Toolbox: HTML, CSS, JavaScript, TypeScript, React, Next.js, Node.js, Three.js, Supabase, PostgreSQL, Cloudflare, Git, Figma, After Effects, Photoshop, Blender">
+</picture>
 
-[![My Skills](https://skillicons.dev/icons?i=html,css,js,react,ts,nodejs,nextjs,threejs,bootstrap,wordpress,webflow,replit,php,c,)](https://skillicons.dev)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Nofyz/Nofyz/output/snake-dark.svg">
+  <img src="https://raw.githubusercontent.com/Nofyz/Nofyz/output/snake-light.svg" width="860" alt="Snake eating Gabriel's GitHub contribution grid">
+</picture>
 
-###
+[![nofyz.dev](https://img.shields.io/badge/nofyz.dev-0b0b0e?style=for-the-badge)](https://nofyz.dev)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0b0b0e?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmNGQzZCIgZD0iTTIwLjQ1IDIwLjQ1aC0zLjU1di01LjU3YzAtMS4zMy0uMDItMy4wNC0xLjg1LTMuMDQtMS44NSAwLTIuMTQgMS40NS0yLjE0IDIuOTR2NS42N0g5LjM1VjloMy40MXYxLjU2aC4wNWMuNDgtLjkgMS42NC0xLjg1IDMuMzctMS44NSAzLjYgMCA0LjI3MCAyLjM3IDQuMjcgNS40NnY2LjI4ek01LjM0IDcuNDNhMi4wNiAyLjA2IDAgMSAxIDAtNC4xMiAyLjA2IDIuMDYgMCAwIDEgMCA0LjEyek03LjEyIDIwLjQ1SDMuNTZWOWgzLjU2djExLjQ1ek0yMi4yMiAwSDEuNzdDLjc5IDAgMCAuNzcgMCAxLjczdjIwLjU0QzAgMjMuMjMuNzkgMjQgMS43NyAyNGgyMC40NWMuOTggMCAxLjc4LS43NyAxLjc4LTEuNzNWMS43M0MyNCAuNzcgMjMuMiAwIDIyLjIyIDB6Ii8%2BPC9zdmc%2B)](https://www.linkedin.com/in/gabriel-cust%C3%B3dio-dev/)
+[![Behance](https://img.shields.io/badge/Behance-0b0b0e?style=for-the-badge&logo=behance&logoColor=ff4d3d)](https://www.behance.net/nofydesigner)
+[![Email](https://img.shields.io/badge/Email-0b0b0e?style=for-the-badge&logo=gmail&logoColor=ff4d3d)](mailto:custodiogabriel25@gmail.com)
 
-<h2 align="`left">🖌️ Softwares de Edição</h2>
-
-###
-
-[![My Skills](https://skillicons.dev/icons?i=ae,pr,xd,ps,ai,figma,blender)](https://skillicons.dev)
-
-###
-
-<h2 align="`left">🎲 Banco de Dados e Versionamento</h2>
-
-###
-
-[![My Skills](https://skillicons.dev/icons?i=cloudflare,mysql,postgres,supabase,git,github)](https://skillicons.dev)
-
-###
-
-<p dir="auto"><a target="_blank" rel="noopener noreferrer nofollow" href=""><img src="https://static.vecteezy.com/system/resources/thumbnails/011/153/370/small_2x/3d-web-development-illustration-png.png" alt="Nofyz Coder" width="400px" align="right" style="max-width: 100%;"></a></p>
-<p align="left">Atualmente estou estudando <b>React</b> e <b>Typescript</b> e aprendendo a automatizar o desenvolvimento de software com o uso de IA, como <b>Replit, Cursor, Lovable e Bolt</b>. Estou trabalhando em uma Startup, construindo um projeto extenso que está me ajudando a me desenvolver muito.</p>
-<p align="left">Estou fazendo também mentoria para estudantes de programacão e estou tentando compartilhar o conhecimento que adquiri ao longo desses anos.</p>
-<p align="left">Voce pode entrar em contato comigo nas seguintes redes:</p>
-
-###
-
-<div align="left">
-  <a href="https://www.linkedin.com/in/gabriel-custódio-dev/" target="_blank">
-    <img src="https://img.shields.io/static/v1?message=LinkedIn&logo=linkedin&label=&color=0077B5&logoColor=white&labelColor=&style=for-the-badge" height="25" alt="linkedin logo"  />
-  </a>
-  <a href="https://www.behance.net/nofydesigner" target="_blank">
-    <img src="https://img.shields.io/static/v1?message=Behance&logo=behance&label=&color=1769ff&logoColor=white&labelColor=&style=for-the-badge" height="25" alt="behance logo"  />
-  </a>
-  <a href="mailto:custodiogabriel25@gmail.com" target="_blank">
-    <img src="https://img.shields.io/static/v1?message=Gmail&logo=gmail&label=&color=D14836&logoColor=white&labelColor=&style=for-the-badge" height="25" alt="gmail logo"  />
-  </a>
-</div>
-
-###
+<sub>よろしくお願いします · built with svg + smil, no gifs</sub>
