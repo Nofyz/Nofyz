@@ -108,12 +108,11 @@ for r in TORII:
     assert cols(r) == 24, (r, cols(r))
 
 INFO = [  # (key, value)
-    ("role", "front-end developer"),
-    ("craft", "web design · motion design"),
+    ("role", "full-stack developer"),
+    ("craft", "saas · dashboards · desktop apps · extensions"),
     ("edu", "systems analysis & development"),
     ("award", "1st place · interfatecs programming"),
     ("stack", "react · typescript · next.js · three.js"),
-    ("design", "figma · after effects · blender"),
     ("now", "shipping faster with ai tooling"),
     ("also", "mentoring programming students"),
 ]
@@ -156,8 +155,7 @@ def build_script():
     s.line([(f"{'status':<7} ", "accent", True)], t=t + 0.09 + len(INFO) * 0.045, col=info_col, row=st_row)
     s.items.append(("cjk", dict(text="大好き日本", role="pink", t=t + 0.09 + len(INFO) * 0.045,
                                 col=info_col + 8, row=st_row)))
-    s.items.append(("blocks", dict(t=t + 0.6, col=info_col, row=st_row + 2)))
-    s.row = st_row + 4
+    s.row = max(st_row + 2, top + len(TORII) + 3)
     s.t = t + 0.7
     s.wait(2.2)
 
@@ -204,15 +202,9 @@ def build_script():
     s.line(prompt, row=r)
     pcols = sum(cols(x) for x, _, _ in prompt)
     s.row = r + 1
-    hold = 6.0
-    end = s.t + hold
-    tt = s.t
-    on = True
-    while tt < end:
-        s.cursor.append((tt, pcols, r, on))
-        on = not on
-        tt += 0.53
-    s.t = end + CLEAR_BEFORE_END
+    s.cursor.append((s.t, pcols, r, True))
+    s.final_cursor = (pcols, r)
+    s.t += 0.3
     return s
 
 
@@ -221,10 +213,10 @@ def kt(t, T):
     return f"{max(0.0, min(1.0, t / T)):.5f}"
 
 
-def show_anim(t, T, end_t=None):
-    end = (T - CLEAR_BEFORE_END) if end_t is None else end_t
-    return (f'<animate attributeName="opacity" values="0;1;0" keyTimes="0;{kt(t, T)};{kt(end, T)}" '
-            f'calcMode="discrete" dur="{T:.2f}s" repeatCount="indefinite"/>')
+def show_anim(t, T):
+    # plays once: hidden until t, then stays visible (fill=freeze)
+    return (f'<animate attributeName="opacity" values="0;1" keyTimes="0;{kt(t, T)}" '
+            f'calcMode="discrete" dur="{T:.2f}s" fill="freeze"/>')
 
 
 def seg_tspans(segs, th):
@@ -271,7 +263,8 @@ def render(theme_name):
     o.append(f'<text x="{W-22}" y="{BAR/2+6}" text-anchor="end" font-size="13" fill="{th["pink"]}">桜</text>')
 
     # sakura petals (behind text)
-    o.append(f'<g clip-path="url(#win)" fill="{th["petal"]}" opacity="{th["petal_op"]}">')
+    o.append(f'<g clip-path="url(#win)" fill="{th["petal"]}" opacity="{th["petal_op"]}">'
+             f'<animate attributeName="opacity" from="{th["petal_op"]}" to="0" begin="{max(0, T-1.5):.2f}s" dur="1.5s" fill="freeze"/>')
     rnd = random.Random(42)
     for i in range(9):
         x0 = rnd.uniform(120, W + 120)
@@ -355,14 +348,13 @@ def render(theme_name):
             for wgt, f in zip(weights, fracs):
                 acc_t += wgt / sum(weights) * dur
                 pts.append((acc_t, f))
-            end = T - CLEAR_BEFORE_END
-            key = [0.0] + [p[0] for p in pts] + [end, end + 0.01, T]
-            val = [0.0] + [p[1] * bw for p in pts] + [bw, 0.0, 0.0]
+            key = [0.0] + [p[0] for p in pts] + [T]
+            val = [0.0] + [p[1] * bw for p in pts] + [bw]
             o.append(f'<rect x="{x:.1f}" y="{by}" width="{bw:.1f}" height="{bh}" rx="3" fill="{th["faint"]}" '
                      f'opacity="0">{show_anim(t0, T)}</rect>')
             o.append(f'<rect x="{x:.1f}" y="{by}" width="0" height="{bh}" rx="3" fill="{th["accent"]}">'
                      f'<animate attributeName="width" values="{";".join(f"{v:.1f}" for v in val)}" '
-                     f'keyTimes="{";".join(kt(k_, T) for k_ in key)}" dur="{T:.2f}s" repeatCount="indefinite"/></rect>')
+                     f'keyTimes="{";".join(kt(k_, T) for k_ in key)}" dur="{T:.2f}s" fill="freeze"/></rect>')
 
             def pct_at(tt):
                 for (ta, pa), (tb, pb) in zip(pts, pts[1:]):
@@ -377,7 +369,7 @@ def render(theme_name):
                 pct = int(pct_at(tt) * 100)
                 o.append(f'<text x="{px:.1f}" y="{y}" fill="{th["dim"]}" font-weight="700" opacity="0">{pct:>3}%'
                          f'<animate attributeName="opacity" values="0;1;0" keyTimes="0;{kt(tt, T)};{kt(te, T)}" '
-                         f'calcMode="discrete" dur="{T:.2f}s" repeatCount="indefinite"/></text>')
+                         f'calcMode="discrete" dur="{T:.2f}s" fill="freeze"/></text>')
                 tt = te
             o.append(f'<text x="{px:.1f}" y="{y}" fill="{th["bright"]}" font-weight="700" opacity="0">100%'
                      f'{show_anim(pts[-1][0], T)}</text>')
@@ -385,7 +377,7 @@ def render(theme_name):
 
     # cursor
     ev = sorted(s.cursor, key=lambda e: e[0])
-    ev = [(0.0, ev[0][1], ev[0][2], False)] + ev + [(T - CLEAR_BEFORE_END, 0, 0, False)]
+    ev = [(0.0, ev[0][1], ev[0][2], False)] + ev
     # de-dup equal times (keep last)
     dedup = []
     for e in ev:
@@ -399,9 +391,10 @@ def render(theme_name):
     ys = ";".join(f"{s.y(e[2]) - FS + 2}" for e in ev)
     ops = ";".join("1" if e[3] else "0" for e in ev)
     o.append(f'<rect width="{CW:.1f}" height="{FS+3}" fill="{th["accent"]}" opacity="0">'
-             f'<animate attributeName="x" values="{xs}" keyTimes="{keys}" calcMode="discrete" dur="{T:.2f}s" repeatCount="indefinite"/>'
-             f'<animate attributeName="y" values="{ys}" keyTimes="{keys}" calcMode="discrete" dur="{T:.2f}s" repeatCount="indefinite"/>'
-             f'<animate attributeName="opacity" values="{ops}" keyTimes="{keys}" calcMode="discrete" dur="{T:.2f}s" repeatCount="indefinite"/>'
+             f'<animate attributeName="x" values="{xs}" keyTimes="{keys}" calcMode="discrete" dur="{T:.2f}s" fill="freeze"/>'
+             f'<animate attributeName="y" values="{ys}" keyTimes="{keys}" calcMode="discrete" dur="{T:.2f}s" fill="freeze"/>'
+             f'<animate attributeName="opacity" values="{ops}" keyTimes="{keys}" calcMode="discrete" dur="{T:.2f}s" fill="freeze"/>'
+             f'<animate attributeName="opacity" values="1;0" calcMode="discrete" begin="{T:.2f}s" dur="1.06s" repeatCount="indefinite"/>'
              f'</rect>')
     o.append("</svg>")
     return "".join(o), T, H
