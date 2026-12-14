@@ -1,14 +1,24 @@
 <!--
-  Pixel art: assets/hero-light.svg / assets/hero-dark.svg
-  Gerado por tools/gen_hero.py (SVG + SMIL puro, sem GIF, sem JS).
+  Pixel art: assets/hero-*.svg (cena) e assets/hello-*.svg (balão que abre ao clicar no anão)
+  Gerado por tools/gen_hero.py (SVG + CSS/SMIL, sem GIF, sem JS).
   Pra mexer no desenho: edite o grid ART do script e rode `python3 tools/gen_hero.py assets`.
 -->
 <div align="center">
 
+<details>
+<summary>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img src="assets/hero-light.svg" width="438" alt="Pixel art of a little gnome in a pointy hat next to a dandelion. The pixels fall into place, the gnome blinks and seeds drift away.">
+  <img src="assets/hero-light.svg" width="438" alt="Pixel art of a little gnome in a pointy hat next to a dandelion. On a loop he blows the seeds away and the flower grows back. Click him to say hi.">
 </picture>
+<br>
+<sub>psst… click the gnome</sub>
+</summary>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hello-dark.svg">
+  <img src="assets/hello-light.svg" width="438" alt="Pixel speech balloon from the gnome: hi! thanks for stopping by :)">
+</picture>
+</details>
 
 ### gabriel custódio
 
