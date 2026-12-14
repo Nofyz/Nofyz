@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="438" height="144" viewBox="0 0 438 144" role="img">
 <title>Pixel speech balloon from the gnome: HI! THANKS FOR STOPPING BY :)</title>
-<style>rect{width:6px;height:6px;opacity:0;animation:.3s steps(2,end) both}.p{animation-name:p}@keyframes p{0%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}</style>
+<style>rect{width:6px;height:6px;opacity:0;animation:.3s cubic-bezier(.2,.9,.3,1) both}.p{animation-name:p}@keyframes p{0%{opacity:0;transform:translateY(-6px)}30%{opacity:1}100%{opacity:1;transform:none}}</style>
 <g fill="#1a03be" shape-rendering="crispEdges">
 <rect x="318" y="6" class="p" style="animation-delay:0.00s"/>
 <rect x="312" y="12" class="p" style="animation-delay:0.04s"/>
