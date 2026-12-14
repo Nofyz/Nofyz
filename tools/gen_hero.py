@@ -283,8 +283,10 @@ def build_hello(color):
             t += 0.0 if ch == " " else 0.055
         t += 0.25
 
-    css = [f"rect{{width:{C}px;height:{C}px;opacity:0;animation:.3s steps(2,end) both}}",
-           ".p{animation-name:p}@keyframes p{0%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}"]
+    # smooth easing on purpose: steps() timing freezes half-way inside an <img> in Chrome
+    css = [f"rect{{width:{C}px;height:{C}px;opacity:0;animation:.3s cubic-bezier(.2,.9,.3,1) both}}",
+           ".p{animation-name:p}@keyframes p{0%{opacity:0;transform:translateY(-6px)}30%{opacity:1}"
+           "100%{opacity:1;transform:none}}"]
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img">',
            "<title>Pixel speech balloon from the gnome: HI! THANKS FOR STOPPING BY :)</title>",
            f"<style>{''.join(css)}</style>",
