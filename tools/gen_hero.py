@@ -213,9 +213,92 @@ def build(color):
     return "\n".join(out)
 
 
+# ---- the speech balloon that opens when someone clicks the gnome (README <details>) ---------
+HELLO = ["HI! THANKS FOR", "STOPPING BY :)"]
+TAIL_COL = 51         # balloon tail points up at the gnome's face (same 73-col canvas as the hero)
+FONT = {              # 3x5 pixel font, variable width
+    "A": ["010", "101", "111", "101", "101"], "B": ["110", "101", "110", "101", "110"],
+    "F": ["111", "100", "110", "100", "100"], "G": ["011", "100", "101", "101", "011"],
+    "H": ["101", "101", "111", "101", "101"], "I": ["111", "010", "010", "010", "111"],
+    "K": ["101", "101", "110", "101", "101"], "N": ["1001", "1101", "1011", "1001", "1001"],
+    "O": ["010", "101", "101", "101", "010"], "P": ["110", "101", "110", "100", "100"],
+    "R": ["110", "101", "110", "101", "101"], "S": ["011", "100", "010", "001", "110"],
+    "T": ["111", "010", "010", "010", "010"], "Y": ["101", "101", "010", "010", "010"],
+    "!": ["1", "1", "1", "0", "1"], ":": ["0", "1", "0", "1", "0"], ")": ["10", "01", "01", "01", "10"],
+    " ": ["000", "000", "000", "000", "000"],
+}
+
+
+def text_width(s):
+    return sum(len(FONT[ch][0]) for ch in s) + len(s) - 1
+
+
+def build_hello(color):
+    cols = len(ART[0]) + 2 * PAD                         # 73, same width as the hero
+    inner_w = max(text_width(l) for l in HELLO) + 6
+    bw = inner_w + 2                                     # balloon width incl. border
+    left = (cols - bw) // 2
+    TAIL = ["...#",                                      # classic speech tail leaning up-right,
+            "..##",                                      # towards the gnome's face
+            ".#.#",
+            "#..#"]
+    tail_h = len(TAIL)
+    top = tail_h + 1                                     # balloon top border row
+    bh = 1 + 2 + 5 + 2 + 5 + 2 + 1
+    rows = top + bh + 1
+    W, H = cols * C, rows * C
+    px = []                                              # (row, col, delay)
+
+    # tail first (tip down to base), then the border sweeps out from it both ways
+    for k, line in enumerate(TAIL):
+        for j, ch in enumerate(line):
+            if ch == "#":
+                px.append((top - tail_h + k, TAIL_COL - 1 + j, 0.04 * k))
+    border = []
+    for c in range(left + 1, left + bw - 1):
+        if c not in (TAIL_COL, TAIL_COL + 1):            # the tail opens into the balloon here
+            border.append((top, c))
+        border.append((top + bh - 1, c))
+    for r in range(top + 1, top + bh - 1):
+        border += [(r, left), (r, left + bw - 1)]
+    for r, c in border:                                  # delay = distance travelled from the tail
+        if r == top + bh - 1:                            # bottom edge closes last, from both ends inward
+            d = max(TAIL_COL - left, left + bw - 1 - TAIL_COL) + bh + min(c - left, left + bw - 1 - c)
+        else:
+            d = abs(c - TAIL_COL) + (r - top)
+        px.append((r, c, 0.15 + d * 0.008))
+
+    # text, typed letter by letter
+    t = 0.75
+    for li, line in enumerate(HELLO):
+        x0 = left + 1 + (inner_w - text_width(line)) // 2
+        y0 = top + 1 + 2 + li * 7
+        for ch in line:
+            g = FONT[ch]
+            for gy, bits in enumerate(g):
+                for gx, b in enumerate(bits):
+                    if b == "1":
+                        px.append((y0 + gy, x0 + gx, t))
+            x0 += len(g[0]) + 1
+            t += 0.0 if ch == " " else 0.055
+        t += 0.25
+
+    css = [f"rect{{width:{C}px;height:{C}px;opacity:0;animation:.3s steps(2,end) both}}",
+           ".p{animation-name:p}@keyframes p{0%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}"]
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img">',
+           "<title>Pixel speech balloon from the gnome: HI! THANKS FOR STOPPING BY :)</title>",
+           f"<style>{''.join(css)}</style>",
+           f'<g fill="{color}" shape-rendering="crispEdges">']
+    for r, c, d in px:
+        out.append(f'<rect x="{c * C}" y="{r * C}" class="p" style="animation-delay:{d:.2f}s"/>')
+    out.append("</g></svg>")
+    return "\n".join(out)
+
+
 if __name__ == "__main__":
     dest = Path(sys.argv[1] if len(sys.argv) > 1 else "assets")
     dest.mkdir(parents=True, exist_ok=True)
     for name, color in THEMES.items():
         (dest / f"hero-{name}.svg").write_text(build(color), encoding="utf-8")
-        print("wrote", dest / f"hero-{name}.svg")
+        (dest / f"hello-{name}.svg").write_text(build_hello(color), encoding="utf-8")
+        print("wrote", dest / f"hero-{name}.svg", dest / f"hello-{name}.svg")
