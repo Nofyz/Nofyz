@@ -8,37 +8,32 @@ Run:  python3 tools/gen_icons.py assets/icons
 import sys
 from pathlib import Path
 
-PX = 2                                   # screen px per pixel: 9 rows -> 18px tall icons
+PX = 2                                   # screen px per pixel (whole pixels keep edges crisp)
 THEMES = {"light": "#1a03be", "dark": "#8b80ff"}
 
-ICONS = {
+ICONS = {                                # 7 rows -> 14px, close to the 14px README text
     # rounded tile with "in" cut out
     "linkedin": [
-        ".#######.",
-        "#########",
-        "##.######",
-        "#########",
-        "##.#...##",
-        "##.#.#.##",
-        "##.#.#.##",
-        "#########",
-        ".#######.",
+        ".#####.",
+        "#.#####",
+        "#######",
+        "#.#...#",
+        "#.#.#.#",
+        "#.#.#.#",
+        ".#####.",
     ],
-    # rounded tile with "Be" cut out (a bit wider so the letters stay apart)
+    # rounded tile with "Be" cut out (wider so the letters stay apart)
     "behance": [
-        ".#########.",
-        "###########",
-        "##..##...##",
-        "##.#.#.#.##",
-        "##..##...##",
-        "##.#.#.####",
-        "##..##...##",
-        "###########",
-        ".#########.",
+        ".#######.",
+        "#..##...#",
+        "#.#.#.#.#",
+        "#..##...#",
+        "#.#.#.###",
+        "#..##...#",
+        ".#######.",
     ],
     # envelope with the flap cut out
     "email": [
-        ".........",
         "#########",
         "#.#####.#",
         "##.###.##",
@@ -46,7 +41,6 @@ ICONS = {
         "####.####",
         "#########",
         "#########",
-        ".........",
     ],
 }
 
