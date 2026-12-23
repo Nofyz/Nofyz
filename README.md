@@ -1,13 +1,13 @@
 <!--
   Pixel art: assets/hero-light.svg / assets/hero-dark.svg
   Gerado por tools/gen_hero.py (SVG + CSS puro, sem GIF, sem JS).
-  Pra mexer no desenho: edite CODE (texto), as poses do gato ou RAIN no script e rode `python3 tools/gen_hero.py assets`.
+  Pra mexer no desenho: edite CODE e LOOP_CUES (roteiro), as poses do gato ou RAIN no script e rode `python3 tools/gen_hero.py assets`.
 -->
 <div align="center">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img src="assets/hero-light.svg" width="640" alt="Lines of code being typed. A pixel cat climbs them like a wall, sits on one and watches the rain, swaying its tail, looking around and licking its paw.">
+  <img src="assets/hero-light.svg" width="640" alt="Lines of code being typed, each one doing what it says: rain starts, a pixel cat walks in from the corner, jumps on a line, sits and watches the rain, swaying its tail, looking around and licking its paw.">
 </picture>
 
 ### gabriel custódio
