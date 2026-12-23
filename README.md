@@ -1,13 +1,13 @@
 <!--
   Pixel art: assets/hero-light.svg / assets/hero-dark.svg
-  Gerado por tools/gen_hero.py (SVG + SMIL puro, sem GIF, sem JS).
-  Pra mexer no desenho: edite o grid ART do script e rode `python3 tools/gen_hero.py assets`.
+  Gerado por tools/gen_hero.py (SVG + CSS puro, sem GIF, sem JS).
+  Pra mexer no desenho: edite CODE (texto), as poses do gato ou RAIN no script e rode `python3 tools/gen_hero.py assets`.
 -->
 <div align="center">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img src="assets/hero-light.svg" width="438" alt="Pixel art of a little gnome in a pointy hat next to a dandelion. The pixels fall into place, the gnome blinks and seeds drift away.">
+  <img src="assets/hero-light.svg" width="640" alt="Lines of code being typed. A pixel cat climbs them like a wall, sits on one and watches the rain, swaying its tail, looking around and licking its paw.">
 </picture>
 
 ### gabriel custódio
