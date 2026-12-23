@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Generates assets/hero-light.svg and assets/hero-dark.svg for the Nofyz profile README.
 
-Lines of code get typed, a pixel cat climbs them like a wall, sits on one of them
-and stays there watching the rain. Pure SVG + CSS keyframes, so it animates inside
-GitHub's <img> sandbox (no JS, no GIF).
+The code on screen is the script of the scene: each line is typed and then does what it
+says. Ground, rain, the cat peeks in, walks in, jumps on the line that says so, sits.
+Then the while loop runs forever, with the line being executed highlighted.
+Pure SVG + CSS keyframes, so it animates inside GitHub's <img> sandbox (no JS, no GIF).
 
-Story:  typing  ->  climb, one line of code per step  ->  sits down  ->  idle loop
-Idle (LOOP s, forever): tail sway, looks at you, blinks, looks left, licks a paw, ear twitch.
-
-Edit CODE (text), the pose functions (cat) or RAIN and run:
+Edit CODE / LOOP_CUES (script), the pose functions (cat) or RAIN and run:
     python3 tools/gen_hero.py assets
 
 hero_glyphs.json holds JetBrains Mono outlines (OFL), so the text looks the same on
@@ -22,42 +20,48 @@ from pathlib import Path
 
 W, H = 640, 400
 FS, LH = 13, 21                   # font size, line height
-X0, Y0 = 16, 26                   # first baseline
+X0, Y0 = 16, 40                   # first baseline
 PX = 3                            # size of a cat pixel
-CAT_X = 204                       # left edge of the cat grid
-PERCH = 10                        # line the cat sits on
-LOOP = 18                         # idle loop, seconds
+CAT_X = 204                       # left edge of the cat grid once seated
+GROUND = 388
+TYPE = .022                       # seconds per typed character
 
 # k keyword  v variable  f function  n number  c comment  s string  p punctuation  b bracket
 CODE = [
-    "k:const |v:stage |p:= |v:scene.main.element|p:;",
-    "k:const |v:zoom |p:= |b:{ |v:max|p:: |n:10|p:, |v:min|p:: |n:1|p:, |v:step|p:: |n:1 |b:}|p:;",
-    "c:// rainy day, ship anyway",
+    "k:const |v:scene |p:= |k:new |f:Scene|b:()|p:;",
+    "v:scene.rain.|f:start|b:()|p:;",
     "",
-    "k:if |b:(|v:scene.animated|b:) {",
-    "v:  frames.|f:map|b:(|v:f |k:=> |b:{",
-    "f:    draw|b:(|v:f.layers|b:)|p:;",
-    "b:  })|p:;",
+    "k:const |v:cat |p:= |k:new |f:Cat|b:()|p:;",
+    "k:await |v:cat.|f:walkIn|b:()|p:;",
+    "k:await |v:cat.|f:jump|b:({ |v:to|p:: |s:\"this line\" |b:})|p:;",
+    "v:cat.|f:sit|b:()|p:;",
+    "",
+    "k:while |b:(|v:scene.rain.falling|b:) {",
+    "v:  cat.|f:swayTail|b:()|p:;",
+    "k:  await |v:cat.|f:look|b:(|s:\"at you\"|b:)|p:;",
+    "k:  await |v:cat.|f:look|b:(|s:\"left\"|b:)|p:;",
+    "k:  await |v:cat.|f:lickPaw|b:()|p:;",
+    "k:  await |v:cat.|f:twitchEar|b:()|p:;",
     "b:}",
-    "",
-    "k:const |v:layers |p:= |f:importLayers|b:(|v:scene.main|b:)|p:;",
-    "v:scene.currentLayer |p:= |v:layers.length |p:- |n:1|p:;",
-    "k:const |v:cat |p:= |v:layers.|f:find|b:(|v:l |k:=> |v:l.isSleepy|b:)|p:;",
-    "",
-    "v:cat.|f:climb|b:(|v:layers|p:, |b:{ |v:quietly|p:: |k:true |b:})|p:;",
-    "v:cat.|f:sit|b:({ |v:facing|p:: |v:weather.window |b:})|p:;",
-    "k:export default |v:cat.|f:watch|b:(|s:'rain'|b:)|p:;",
 ]
+SCENE, RAIN_ON, NEW, WALK, PERCH, SIT = 0, 1, 3, 4, 5, 6
+WHILE, SWAY, YOU, LEFT, LICK, EAR, END = range(8, 15)
+
+# when each line of the while loop runs, in seconds from the start of an iteration
+LOOP_CUES = {WHILE: 0, SWAY: .9, YOU: 3.2, LEFT: 7, LICK: 10.4, EAR: 15.4, END: 17.8}
+LOOP = 18.6
+
+STRIDE, DUTY = 13, .62           # walk: cat pixels per step, share of time on the ground
 
 THEMES = {
     "dark": dict(k="#569cd6", v="#9cdcfe", f="#dcdcaa", n="#b5cea8", c="#6a9955", s="#ce9178",
                  p="#c9d1d9", b="#d7a5e0", body="#6e6158", shade="#584d46", rim="#b8aca0",
                  eye="#e8d48a", pupil="#1b1714", nose="#c98d86", tongue="#e59a97",
-                 rain="#dfe7ef", ra=.75),
+                 rain="#dfe7ef", ra=.75, hi="#58a6ff"),
     "light": dict(k="#0451a5", v="#1f5f8b", f="#795e26", n="#098658", c="#3f7f3f", s="#a31515",
                   p="#57606a", b="#8b3fa0", body="#6e6158", shade="#574c45", rim="#a5978a",
                   eye="#f3dc86", pupil="#1b1714", nose="#d79a93", tongue="#ee9f9c",
-                  rain="#54718f", ra=.6),
+                  rain="#54718f", ra=.6, hi="#0969da"),
 }
 
 # (drops, width, (length), (fall seconds), opacity), far to near
@@ -178,33 +182,81 @@ def tail(i, frames):
     return g
 
 
-def climb(i):
-    """Seen from behind, clinging to the code. Two mirrored frames."""
-    s, c = (1 if i else -1), 17
+def mirror(g):
+    """Sprites are drawn facing right; the cat arrives facing left."""
+    m = Grid()
+    for (x, y), c in g.items():
+        m[33 - x, y] = c
+    return m
+
+
+def leg(g, hip, foot, bend, c="body"):
+    knee = ((hip[0] + foot[0]) / 2 + bend, (hip[1] + foot[1]) / 2)
+    g.line([hip, knee, foot], 1.5, c)
+    g.ell(foot[0] + .9, foot[1] + .2, 2, 1.2, c)
+
+
+def walk(i, frames):
+    """Four-beat walk, feet stay put on the ground while they carry weight."""
+    ph = i / frames
+    bob = .6 * math.sin(4 * math.pi * ph)
     g = Grid()
-    g.line([(c + s, 46), (c + s * 2, 52), (c - s, 58), (c - s * 3, 62)], 1.5)
-    g.line([(c + s * 5, 21), (c + s * 11, 17), (c + s * 11, 10)], 1.8)     # reaching arm
-    g.line([(c - s * 5, 21), (c - s * 10, 22), (c - s * 10, 18)], 1.8)   # holding arm
-    g.line([(c + s * 5, 41), (c + s * 10, 43), (c + s * 9, 48)], 2)      # stretched leg
-    g.line([(c - s * 5, 40), (c - s * 10, 37), (c - s * 10, 41)], 2)     # tucked leg
-    g.ell(c, 26, 6.6, 9)
-    g.poly([(c - 4, 16), (c + 4, 16), (c + 6, 22), (c - 6, 22)])         # shoulders
-    g.ell(c, 37, 8, 9.5)
-    h = c + s
-    g.ell(h, 13, 6.6, 5.6)
-    g.poly([(h - 6.4, 12), (h - 5.4, 3.6), (h - .6, 8.6)])
-    g.poly([(h + .6, 8.6), (h + 5.4, 3.6), (h + 6.4, 12)])
+
+    def foot(off, x):
+        q = (ph + off) % 1
+        if q < DUTY:
+            return x + STRIDE * (.5 - q / DUTY), 38.6
+        q = (q - DUTY) / (1 - DUTY)
+        return x - STRIDE * (.5 - q), 38.6 - 3.2 * math.sin(math.pi * q)
+
+    y = 25 + bob
+    leg(g, (9, y + 3), foot(.5, 8.5), -1.6, "shade")
+    leg(g, (25, y + 3), foot(.75, 25), .8, "shade")
+    sw = 1.6 * math.sin(2 * math.pi * ph)
+    g.line([(5, y - 2), (0, y - 4), (-3.5, y - 8), (-4.5 + sw * .6, y - 13), (-2.5 + sw, y - 16)], 1.5)
+    g.line([(10, y), (18, y + .6), (25, y - .4)], 5.2)
+    g.ell(9.5, y + .6, 6, 6)
+    g.ell(25.5, y, 5.4, 6.2)
+    g.line([(26, y - 2), (30, y - 7)], 3.6)
+    leg(g, (9, y + 4), foot(0, 8.5), -1.6)
+    leg(g, (25.5, y + 4), foot(.25, 25), .8)
+    head(g, 31.5, y - 9 + .4 * bob, "away")
     return g
 
 
-def crouch():
+def leap(deg, tuck=0.0):
+    """Airborne. deg: body pitch, tuck: 0 stretched .. 1 legs gathered to land."""
+    a = math.radians(-deg)
+
+    def r(x, y):
+        return 17 + x * math.cos(a) - y * math.sin(a), 26 + x * math.sin(a) + y * math.cos(a)
+
+    def mix(p, q):
+        return r(p[0] + (q[0] - p[0]) * tuck, p[1] + (q[1] - p[1]) * tuck)
+
     g = Grid()
-    g.line([(5, 35), (0, 33), (-3, 28), (-2, 24)], 1.6)
-    g.ell(13, 32, 10.5, 7.6)
-    g.ell(20, 33, 8, 6)
-    g.poly([(5, 34), (12, 34), (13, 40), (5, 40)])
+    g.line([r(-11, 1), mix((-15, 5), (-9, 9)), mix((-21, 6), (-6, 12))], 1.6, "shade")
+    g.line([r(9, 2), mix((15, 3), (13, 7)), mix((20, 1), (14, 12))], 1.5, "shade")
+    g.line([r(-12, -2), r(-18, -3), r(-23, -1), r(-27, -3)], 1.5)
+    g.line([r(-8, 0), r(0, .5), r(8, -.5)], 4.9)
+    g.ell(*r(-8.5, .5), 5.6, 5.6)
+    g.line([r(-10, 2), mix((-14, 7), (-11, 9)), mix((-20, 9), (-9, 13))], 1.8)
+    g.line([r(8, 2), mix((14, 5), (11, 7)), mix((19, 4), (12, 13))], 1.7)
+    g.line([r(9, -1), r(13, -4)], 3.6)
+    hx, hy = r(16, -6)
+    head(g, hx, hy, "away")
+    return g
+
+
+def crouch(low=0):
+    g = Grid()
+    g.line([(5, 35), (0, 35), (-5, 33), (-8, 29)], 1.5)
+    g.ell(10, 32.5, 8.5, 7.2)
+    g.line([(12, 32), (24, 33 + low)], 5)
+    g.poly([(4, 34), (13, 34), (14, 40), (4, 40)])
     g.poly([(22, 32), (28, 32), (28, 40), (23, 40)])
-    head(g, 27, 25, "away")
+    g.ell(27.5, 39, 2.6, 1.4)
+    head(g, 29, 24 + low, "away")
     return g
 
 
@@ -233,11 +285,11 @@ def n(v):
 def build(theme):
     T = THEMES[theme]
     rnd = random.Random(7)
-    css = [f".{'t' * (len(k) == 1)}{k}{{fill:{v}}}" for k, v in T.items() if k not in ("rain", "ra")]
+    css = [f".{'t' * (len(k) == 1)}{k}{{fill:{v}}}" for k, v in T.items() if k not in ("rain", "ra", "hi")]
     css.append(".t use{animation:a .12s both}@keyframes a{0%{opacity:0}}")
 
-    # code, typed character by character, lines overlapping a little
-    ids, lines, t0 = {}, [], .15
+    # code, typed character by character; cue[row] is when typing starts, done[row] when it runs
+    ids, lines, length = {}, {}, {}
     for row, src in enumerate(CODE):
         col, out = 0, ""
         for tok in filter(None, src.split("|")):
@@ -246,63 +298,126 @@ def build(theme):
             for ch in txt:
                 if ch != " ":
                     gid = ids.setdefault(ch, f"g{len(ids)}")
-                    seg += f'<use href="#{gid}" x="{col * 60}" style="animation-delay:{n(t0 + col * .011)}s"/>'
+                    seg += f'<use href="#{gid}" x="{col * 60}" style="animation-delay:@{col}@s"/>'
                 col += 1
             if seg:
                 out += f'<g class="t{cls}">{seg}</g>'
         if out:
-            lines.append((row, out))
-            t0 += .07 + col * .0035
+            lines[row], length[row] = out, col
 
     def base(row):
         return Y0 + row * LH
 
-    # climb: one line of code per step
-    rows, step = 9, .27
-    sit_y = base(PERCH) - 10 - 40 * PX
-    y_start = sit_y + rows * LH + 6
-    t_climb = t0 + .7
-    t_crouch = t_climb + rows * step
-    t_sit = t_crouch + .3
+    # ---- timeline
+    cue, done = {}, {}
 
-    # each line gives in a little when the cat grabs it
-    css.append(".l{animation:d .34s ease-out}@keyframes d{35%{transform:translateY(2px)}}")
-    body = []
-    for row, txt in lines:
-        hit = ""
-        if row >= PERCH:
-            at = t_crouch if row == PERCH else t_climb + max((y_start + 12 * PX - base(row)) / LH, 0) * step
-            hit = f' class="l" style="animation-delay:{n(at)}s"'
+    def type_at(row, t):
+        cue[row] = t
+        done[row] = t + length[row] * TYPE + .12
+        return done[row]
+
+    frames_w, cyc = 12, .66
+    px_cycle = STRIDE / DUTY * PX
+    cycles = 4.5
+    x_peek = 604
+    x_jump = x_peek - px_cycle * cycles
+    air, squat = .62, .34
+
+    type_at(SCENE, .4)
+    type_at(RAIN_ON, done[SCENE] + .7)
+    type_at(NEW, done[RAIN_ON] + 1.5)
+    t_peek = done[NEW]
+    type_at(WALK, t_peek + 1.1)
+    t_walk = done[WALK]
+    t_stop = t_walk + cycles * cyc
+    type_at(PERCH, t_stop + .15)
+    t_squat = done[PERCH]
+    t_air = t_squat + squat
+    t_land = t_air + air
+    type_at(SIT, t_land + .45)
+    t_sit = done[SIT]
+    t_loop = t_sit + 1.3
+    for row, c in LOOP_CUES.items():
+        type_at(row, t_loop + c)
+
+    def act(row):
+        """Seconds into the loop at which the action of a line starts."""
+        return done[row] - t_loop
+
+    # ---- line being executed
+    def bar(name, cues, start, length_s, extra):
+        k = "".join(f"{n(100 * (c - start) / length_s)}%{{transform:translateY({r * LH}px);opacity:1}}" for r, c in cues)
+        css.append(f"@keyframes {name}{{0%{{opacity:0}}{k}}}.{name}{{opacity:0;animation:{name} {n(length_s)}s {n(start)}s step-end {extra}}}")
+        return (f'<g class="{name}"><g fill="{T["hi"]}"><rect x="6" y="{Y0 - 15}" width="346" height="{LH}" rx="3" opacity=".11"/>'
+                f'<rect x="6" y="{Y0 - 15}" width="2" height="{LH}" opacity=".8"/></g></g>')
+
+    body = [bar("x1", [(r, cue[r]) for r in (SCENE, RAIN_ON, NEW, WALK, PERCH, SIT)], 0, t_loop, ""),
+            bar("x2", [(r, t_loop + c) for r, c in LOOP_CUES.items()], t_loop, LOOP, "infinite")]
+
+    # ---- code; the line gives in a little when the cat lands on it
+    css.append(".l{animation:d .4s ease-out}@keyframes d{30%{transform:translateY(3px)}70%{transform:translateY(-1px)}}")
+    for row, txt in lines.items():
+        for col in range(length[row]):
+            txt = txt.replace(f"@{col}@", n(cue[row] + col * TYPE))
+        hit = f' class="l" style="animation-delay:{n(t_land)}s"' if row == PERCH else ""
         body.append(f'<g{hit}><g class="t" transform="translate({X0} {base(row)}) scale({FS / 100})">{txt}</g></g>')
 
-    dur = rows * step
+    # ---- cat arrives
+    sit_y = base(PERCH) - 10 - 40 * PX
+    gy = GROUND - 40 * PX
+    css.append("@keyframes on{0%,to{opacity:1}}")
+
+    def show(name, a, b):
+        css.append(f".{name}{{opacity:0;animation:on {n(b - a)}s {n(a)}s}}")
+
+    def sprite(g, x, y):
+        return f'<g transform="translate({n(x)} {n(y)}) scale({PX})">{paths(mirror(g).rim())}</g>'
+
+    show("v1", t_peek, t_walk)
+    show("v2", t_walk, t_stop)
+    show("v3", t_stop, t_squat)
+    show("v4", t_squat, t_air)
+    show("v5", t_land, t_land + .16)
+    show("v6", t_land + .16, t_sit)
+    css.append(f"@keyframes pk{{0%{{transform:translateX(66px)}}}}.pk{{animation:pk .5s {n(t_peek)}s ease-out both}}"
+               f"@keyframes wx{{0%{{transform:translateX({n(x_peek - x_jump)}px)}}}}"
+               f".wx{{animation:wx {n(t_stop - t_walk)}s {n(t_walk)}s linear both}}"
+               f"@keyframes wk{{0%{{opacity:1}}{n(100 / frames_w)}%,to{{opacity:0}}}}"
+               f".wk{{opacity:0;animation:wk {cyc}s step-end infinite}}")
+    steps = "".join(f'<g class="wk" style="animation-delay:{n(t_walk + i * cyc / frames_w)}s">'
+                    f"{sprite(walk(i, frames_w), x_jump, gy)}</g>" for i in range(frames_w))
+    still = walk(frames_w * cycles % frames_w, frames_w)
+    cat = [f'<g class="v1"><g class="pk">{sprite(walk(0, frames_w), x_peek, gy)}</g></g>',
+           f'<g class="v2"><g class="wx">{steps}</g></g>',
+           f'<g class="v3">{sprite(still, x_jump, gy)}</g>',
+           f'<g class="v4">{sprite(crouch(2), x_jump, gy)}</g>']
+
+    # jump: ballistic, a little higher than the line, then down onto it
+    rise, top = gy - sit_y, 26
+    k1, k2 = math.sqrt(rise + top), math.sqrt(top)
     kf = ""
-    for i in range(1, rows + 1):
-        y = i * LH if i < rows else y_start - sit_y
-        kf += f"{n(100 * (i - .38) / rows)}%,{n(100 * i / rows)}%{{transform:translateY({-y}px)}}"
-    css.append(f"@keyframes u{{0%{{transform:translateY(0)}}{kf}}}"
-               f".u{{animation:u {n(dur)}s {n(t_climb)}s ease-out both}}"
-               "@keyframes on{0%,to{opacity:1}}"
-               "@keyframes o0{0%{opacity:1}50%,to{opacity:0}}@keyframes o1{0%{opacity:0}50%,to{opacity:1}}"
-               f".q{{opacity:0;animation:on {n(dur)}s {n(t_climb)}s}}"
-               f".c0{{animation:o0 {n(2 * step)}s {n(t_climb)}s step-end infinite}}"
-               f".c1{{animation:o1 {n(2 * step)}s {n(t_climb)}s step-end infinite}}"
-               f".r{{opacity:0;animation:on .3s {n(t_crouch)}s}}"
-               f".s{{animation:a .01s {n(t_sit)}s both}}")
+    for i in range(13):
+        q = i / 12
+        h = rise + top - (k1 - (k1 + k2) * q) ** 2
+        kf += f"{n(100 * q)}%{{transform:translate({n((x_jump - CAT_X) * (1 - q))}px,{n(rise - h)}px)}}"
+    css.append(f"@keyframes ju{{{kf}}}.ju{{animation:ju {air}s {n(t_air)}s linear both}}")
+    poses = [(0, 62, 0), (.3, 48, .1), (.52, 28, .35), (.7, 6, .7), (.86, -14, 1)]
+    fly = ""
+    for i, (a, deg, tuck) in enumerate(poses):
+        b = poses[i + 1][0] if i + 1 < len(poses) else 1
+        show(f"j{i}", t_air + a * air, t_air + b * air)
+        fly += f'<g class="j{i}">{sprite(leap(deg, tuck), CAT_X, sit_y)}</g>'
+    cat += [f'<g class="ju">{fly}</g>',
+            f'<g class="v5">{sprite(crouch(3), CAT_X, sit_y)}</g>',
+            f'<g class="v6">{sprite(crouch(), CAT_X, sit_y)}</g>']
 
-    def place(y):
-        return f'transform="translate({CAT_X} {n(y)}) scale({PX})"'
-
-    cat = [f'<g class="q"><g class="u"><g {place(y_start)}><g class="c0">{paths(climb(0).rim())}</g>'
-           f'<g class="c1">{paths(climb(1).rim())}</g></g></g></g>',
-           f'<g class="r" {place(sit_y)}>{paths(crouch().rim())}</g>']
-
-    # idle timeline: (start second, pose)
-    tl = [(0, "away"), (4, "front"), (5.3, "blink"), (5.45, "front"), (6.8, "away"), (7.4, "left"),
-          (9.4, "away"), (11, "lick0")]
-    tl += [(11.3 + i * .3, "lick0" if i % 2 else "lick1") for i in range(9)]
-    tl += [(14, "blink"), (14.3, "front"), (15.2, "away"), (16.4, "twitch"), (16.52, "away"),
-           (16.7, "twitch"), (16.82, "away")]
+    # ---- while loop: every pose starts when its line has been typed
+    you, left, lick, ear = act(YOU), act(LEFT), act(LICK), act(EAR)
+    tl = [(0, "away"), (you, "front"), (you + 1.2, "blink"), (you + 1.35, "front"), (you + 2.5, "away"),
+          (left, "left"), (left + 2.2, "away"), (lick, "lick0")]
+    tl += [(lick + .3 + i * .3, "lick0" if i % 2 else "lick1") for i in range(12)]
+    tl += [(lick + 4, "away"), (ear, "twitch"), (ear + .13, "away"), (ear + .3, "twitch"), (ear + .43, "away"),
+           (ear + 1.1, "twitch"), (ear + 1.23, "away")]
 
     def track(name, on):
         k, last = "", None
@@ -312,27 +427,36 @@ def build(theme):
                 k += f"{n(100 * t / LOOP)}%{{opacity:{v}}}"
                 last = v
         css.append(f"@keyframes {name}{{{k}to{{opacity:{int(on(tl[0][1]))}}}}}"
-                   f".{name}{{animation:{name} {LOOP}s {n(t_sit)}s step-end infinite both}}")
+                   f".{name}{{animation:{name} {LOOP}s {n(t_loop)}s step-end infinite both}}")
 
     frames, ft = 14, .24
+    t_tail = done[SWAY]
     css.append(f"@keyframes y{{0%{{opacity:1}}{n(100 / frames)}%,to{{opacity:0}}}}"
-               f".y{{opacity:0;animation:y {n(frames * ft)}s step-end infinite}}")
-    parts = [f'<g class="y" style="animation-delay:{n(t_sit + (i - frames) * ft)}s">{paths(tail(i, frames))}</g>'
-             for i in range(frames)]
+               f".y{{opacity:0;animation:y {n(frames * ft)}s step-end infinite}}"
+               f".s{{animation:a .01s {n(t_sit)}s both}}")
+    show("yp", 0, t_tail)
+    parts = [f'<g class="yp">{paths(tail(0, frames))}</g>']
+    parts += [f'<g class="y" style="animation-delay:{n(t_tail + i * ft)}s">{paths(tail(i, frames))}</g>'
+              for i in range(frames)]
     for name, up in (("b0", False), ("b1", True)):
         track(name, lambda p, up=up: p.startswith("lick") == up)
         parts.append(f'<g class="{name}">{paths(sit_body(up).rim())}</g>')
     for i, look in enumerate(dict.fromkeys(p for _, p in tl)):
         track(f"h{i}", lambda p, look=look: p == look)
         parts.append(f'<g class="h{i}">{paths(sit_head(look).rim(sit_body(look.startswith("lick"))))}</g>')
-    cat.append(f'<g class="s" {place(sit_y)}>{"".join(parts)}</g>')
+    cat.append(f'<g class="s" transform="translate({CAT_X} {sit_y}) scale({PX})">{"".join(parts)}</g>')
+
+    # ---- ground
+    css.append(f"@keyframes gr{{0%{{transform:scaleX(0);opacity:0}}}}"
+               f".gr{{transform-origin:{W}px 0;animation:gr .9s {n(done[SCENE])}s ease-out both}}")
+    ground = f'<rect class="gr" x="250" y="{GROUND}" width="{W - 250}" height="1" fill="url(#g)"/>'
 
     # rain, thinner towards the code; the nearer drops leave a ripple
     css.append("@keyframes f{0%{transform:translateY(0);opacity:0}14%,78%{opacity:1}"
                "to{transform:translateY(var(--d));opacity:0}}"
                "@keyframes w{0%,1%{transform:scale(.1);opacity:0}4%{opacity:.7}30%,to{transform:scale(1);opacity:0}}"
-               ".f{animation:f linear infinite}"
-               ".w{animation:w ease-out infinite;transform-box:fill-box;transform-origin:center;"
+               ".f{opacity:0;animation:f linear infinite}"
+               ".w{opacity:0;animation:w ease-out infinite;transform-box:fill-box;transform-origin:center;"
                f"fill:none;stroke:{T['rain']};stroke-width:.8}}")
     rain = []
     for count, w, ln, du, op in RAIN:
@@ -341,25 +465,33 @@ def build(theme):
             L, D = rnd.uniform(*ln), rnd.uniform(*du)
             top, end = rnd.uniform(-L - 10, 50), rnd.uniform(330, 388)
             o = op * (.45 + .55 * min(1, (x - 350) / 90))
-            tm = f"animation-duration:{n(D)}s;animation-delay:{n(-rnd.uniform(0, D))}s"
+            tm = f"animation-duration:{n(D)}s;animation-delay:{n(done[RAIN_ON] + rnd.uniform(0, D))}s"
             drop = (f'<rect class="f" x="{n(x)}" y="{n(top)}" width="{w}" height="{n(L)}" '
                     f'style="--d:{n(end - top - L)}px;{tm}"/>')
             if w > 1:
                 drop += f'<ellipse class="w" cx="{n(x + w / 2)}" cy="{n(end)}" rx="9" ry="2.2" style="{tm}"/>'
             rain.append(f'<g opacity="{n(o)}">{drop}</g>')
 
+    if theme == "dark":
+        print("cues", {k: round(v, 2) for k, v in cue.items()}, "walk", round(t_walk, 2), "stop", round(t_stop, 2),
+              "air", round(t_air, 2), "land", round(t_land, 2), "sit", round(t_sit, 2), "loop", round(t_loop, 2))
     css.append("@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;"
                "animation-delay:0s!important;animation-iteration-count:1!important}"
-               ".f{animation:none!important}.y:first-child{opacity:1}}")
+               ".f{animation:none!important;opacity:.8;transform:translateY(calc(var(--d)*.5))}"
+               ".yp{animation:none!important;opacity:1}}")
 
     defs = "".join(f'<path id="{gid}" d="{GLYPHS[ch]}"/>' for ch, gid in ids.items())
     grad = (f'<linearGradient id="r" x2="0" y2="1"><stop stop-color="{T["rain"]}" stop-opacity="0"/>'
-            f'<stop offset="1" stop-color="{T["rain"]}"/></linearGradient>')
-    title = ("Lines of code being typed. A pixel cat climbs them like a wall, sits on one and watches "
-             "the rain, swaying its tail, looking around and licking its paw.")
+            f'<stop offset="1" stop-color="{T["rain"]}"/></linearGradient>'
+            f'<linearGradient id="g"><stop stop-color="{T["rain"]}" stop-opacity="0"/>'
+            f'<stop offset=".35" stop-color="{T["rain"]}" stop-opacity=".45"/>'
+            f'<stop offset="1" stop-color="{T["rain"]}" stop-opacity=".25"/></linearGradient>')
+    title = ("Lines of code being typed, each one doing what it says: rain starts, a pixel cat walks in from "
+             "the corner, jumps on a line, sits and watches the rain, swaying its tail, looking around "
+             "and licking its paw.")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img">\n'
             f"<title>{title}</title>\n<style>{''.join(css)}</style>\n<defs>{grad}{defs}</defs>\n"
-            f'<g fill="url(#r)" opacity="{T["ra"]}">{"".join(rain)}</g>\n' + "\n".join(body)
+            f'<g fill="url(#r)" opacity="{T["ra"]}">{ground}{"".join(rain)}</g>\n' + "\n".join(body)
             + '\n<g shape-rendering="crispEdges">\n' + "\n".join(cat) + "\n</g>\n</svg>\n")
 
 
